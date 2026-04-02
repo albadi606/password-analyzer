@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔐 Advanced Password Security Analyzer</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+    <style>
+        /* Funny tooltip styles */
+        .tooltip-trigger {
+            position: relative;
+            cursor: help;
+        }
+        
+        .funny-tooltip {
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 16px 20px;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            white-space: nowrap;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            z-index: 1000;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+            margin-bottom: 10px;
+            max-width: 280px;
+            min-width: 220px;
+            white-space: normal;
+            text-align: center;
+            pointer-events: none;
+        }
+        
+        .funny-tooltip::after {
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            border: 8px solid transparent;
+            border-top-color: #764ba2;
+        }
+        
+        .tooltip-trigger:hover .funny-tooltip {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) translateY(-5px);
+        }
+        
+        .nav-pills .nav-link {
+            position: relative;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row min-vh-100">
+            <!-- Sidebar -->
+            <div class="col-md-3 sidebar">
+                <div class="sidebar-content">
+                    <div class="logo mb-4">
+                        <h3>Password Analyzer</h3>
+                        <p class="text-muted">Advanced Password Analyzer</p>
+                    </div>
+                    
+                    <nav class="nav flex-column">
+                        <a class="nav-link active" href="#analyzer" data-section="analyzer">
+                            <i class="fas fa-search"></i> Password Analyzer
+                        </a>
+                        <a class="nav-link" href="#generator" data-section="generator">
+                            <i class="fas fa-key"></i> Password Generator
+                        </a>
+                        <a class="nav-link" href="#tips" data-section="tips">
+                            <i class="fas fa-lightbulb"></i> Security Tips
+                        </a>
+                    </nav>
+                    
+                    <div class="sidebar-footer">
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Main Content -->
+            <div class="col-md-9 main-content">
+                <!-- Password Analyzer Section -->
+                <div id="analyzer" class="section active">
+                    <div class="section-header">
+                        <h2><i class="fas fa-search"></i> Password Security Analyzer</h2>
+                        <p class="lead">Enter your password to analyze its strength and check for data breaches</p>
+                    </div>
+                    
+                    <div class="analyzer-card">
+                        <div class="password-input-section">
+                            <div class="input-group">
+                                <input type="password" id="passwordInput" class="form-control" 
+                                       placeholder="Enter your password..." autocomplete="off">
+                                <button class="btn btn-outline-secondary" type="button" id="togglePassword">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <button class="btn btn-primary" type="button" id="analyzeBtn">
+                                    <i class="fas fa-search"></i> Analyze
+                                </button>
+                            </div>
+                            <small class="form-text text-muted">
+                                <i class="fas fa-shield-alt"></i> Your password is processed locally and never stored
+                            </small>
+                        </div>
+                        
+                        <div id="analysisResults" class="analysis-results" style="display: none;">
+                            <div class="results-grid">
+                                <!-- Strength Overview -->
+                                <div class="result-card strength-card">
+                                    <h5><i class="fas fa-chart-line"></i> Strength Rating</h5>
+                                    <div class="strength-display">
+                                        <div class="strength-badge" id="strengthBadge">-</div>
+                                        <div class="strength-score" id="strengthScore">0/8</div>
+                                    </div>
+                                    <div class="progress mt-2">
+                                        <div class="progress-bar" id="strengthProgress" style="width: 0%"></div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Entropy & Crack Time -->
+                                <div class="result-card metrics-card">
+                                    <h5><i class="fas fa-calculator"></i> Security Metrics</h5>
+                                    <div class="metrics-grid">
+                                        <div class="metric">
+                                            <span class="metric-label">Length</span>
+                                            <span class="metric-value" id="analyzerPasswordLength">-</span>
+                                        </div>
+                                        <div class="metric">
+                                            <span class="metric-label">Entropy</span>
+                                            <span class="metric-value" id="entropyValue">- bits</span>
+                                        </div>
+                                        <div class="metric">
+                                            <span class="metric-label">Crack Time</span>
+                                            <span class="metric-value" id="crackTime">-</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Breach Check -->
+                                <div class="result-card breach-card">
+                                    <h5><i class="fas fa-database"></i> Breach Check</h5>
+                                    <div id="breachStatus" class="breach-status">
+                                        <div class="spinner-border spinner-border-sm" role="status">
+                                            <span class="visually-hidden">Checking...</span>
+                                        </div>
+                                        <span class="ms-2">Checking against known breaches...</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Feedback Section -->
+                            <div class="feedback-section">
+                                <h5><i class="fas fa-comments"></i> Detailed Analysis</h5>
+                                <div id="feedbackList" class="feedback-list"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Password Generator Section -->
+                <div id="generator" class="section">
+                    <div class="section-header">
+                        <h2><i class="fas fa-key"></i> Password Generator</h2>
+                        <p class="lead">Generate cryptographically secure passwords and passphrases</p>
+                    </div>
+                    
+                    <div class="generator-card">
+                        <div class="generator-tabs mb-4">
+                            <ul class="nav nav-pills justify-content-center" role="tablist">
+                                <li class="nav-item tooltip-trigger" role="presentation">
+                                    <button class="nav-link active" id="password-tab" data-bs-toggle="pill" 
+                                            data-bs-target="#password-gen" type="button" role="tab" 
+                                            aria-controls="password-gen" aria-selected="true">
+                                        <i class="fas fa-lock"></i> Strong Password
+                                    </button>
+                                    <div class="funny-tooltip" id="passwordTooltip">
+                                        Because '123456' and 'password' aren't exactly Fort Knox. Try something that won't get cracked faster than a fortune cookie.
+                                    </div>
+                                </li>
+                                <li class="nav-item tooltip-trigger" role="presentation">
+                                    <button class="nav-link" id="passphrase-tab" data-bs-toggle="pill" 
+                                            data-bs-target="#passphrase-gen" type="button" role="tab" 
+                                            aria-controls="passphrase-gen" aria-selected="false">
+                                        <i class="fas fa-comment-dots"></i> Passphrase
+                                    </button>
+                                    <div class="funny-tooltip" id="passphraseTooltip">
+                                        If you can remember 'BlueDragonPizzaDance42', you're basically a cybersecurity wizard. Longer = stronger. Ditch the gibberish, go poetic.
+                                    </div>
+                                </li>
+                            </ul>
+                        </div>
+                        
+                        <div class="tab-content" id="generatorTabContent">
+                            <!-- Password Generator Tab -->
+                            <div class="tab-pane fade show active" id="password-gen" role="tabpanel" 
+                                 aria-labelledby="password-tab">
+                                <div class="generator-options mb-4">
+                                    <h5 class="mb-3"><i class="fas fa-sliders-h"></i> Password Options</h5>
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label for="passwordLength" class="form-label">
+                                                Length: <span id="lengthValue" class="fw-bold text-primary">16</span> characters
+                                            </label>
+                                            <input type="range" class="form-range" id="generatorPasswordLength" 
+                                                   min="8" max="32" value="16">
+                                            <div class="d-flex justify-content-between">
+                                                <small class="text-muted">8</small>
+                                                <small class="text-muted">32</small>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <div class="form-check form-switch" style="padding-top: 2rem;">
+                                                <input class="form-check-input" type="checkbox" 
+                                                       id="includeSymbols" checked>
+                                                <label class="form-check-label" for="includeSymbols">
+                                                    <i class="fas fa-at"></i> Include Symbols (!@#$%^&*...)
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <button class="btn btn-success btn-lg w-100" id="generatePassword">
+                                    <i class="fas fa-magic"></i> Generate Strong Password
+                                </button>
+                            </div>
+                            
+                            <!-- Passphrase Generator Tab -->
+                            <div class="tab-pane fade" id="passphrase-gen" role="tabpanel" 
+                                 aria-labelledby="passphrase-tab">
+                                <div class="generator-options mb-4">
+                                    <h5 class="mb-3"><i class="fas fa-sliders-h"></i> Passphrase Options</h5>
+                                    <div class="row">
+                                        <div class="col-md-12 mb-3">
+                                            <label for="wordCount" class="form-label">
+                                                Number of Words: <span id="wordCountValue" class="fw-bold text-primary">4</span> words
+                                            </label>
+                                            <input type="range" class="form-range" id="wordCount" 
+                                                   min="3" max="8" value="4">
+                                            <div class="d-flex justify-content-between">
+                                                <small class="text-muted">3 words</small>
+                                                <small class="text-muted">8 words</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="alert alert-info">
+                                        <i class="fas fa-info-circle"></i> Passphrases are easier to remember while still being secure!
+                                        <br><small>Example: Mountain-Thunder-Dragon-Castle-847</small>
+                                    </div>
+                                </div>
+                                
+                                <button class="btn btn-success btn-lg w-100" id="generatePassphrase">
+                                    <i class="fas fa-magic"></i> Generate Passphrase
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Generated Password Display -->
+                        <div id="generatedResult" class="generated-result mt-4" style="display: none;">
+                            <h5 class="mb-3"><i class="fas fa-check-circle text-success"></i> Generated Successfully</h5>
+                            <div class="password-display mb-3">
+                                <input type="text" id="generatedPassword" class="form-control" readonly>
+                                <button class="btn btn-outline-primary" id="copyPassword" title="Copy to clipboard">
+                                    <i class="fas fa-copy"></i>
+                                </button>
+                            </div>
+                            <button class="btn btn-outline-secondary w-100" id="analyzeGenerated">
+                                <i class="fas fa-search"></i> Analyze This Password
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Security Tips Section -->
+                <div id="tips" class="section">
+                    <div class="section-header">
+                        <h2><i class="fas fa-lightbulb"></i> Security Best Practices</h2>
+                        <p class="lead">Essential tips for maintaining strong password security</p>
+                    </div>
+                    
+                    <div class="tips-grid">
+                        <div class="tip-card">
+                            <div class="tip-icon">
+                                <i class="fas fa-ruler"></i>
+                            </div>
+                            <h4>Length Matters</h4>
+                            <p>Use passwords with at least 12 characters. Longer passwords are exponentially harder to crack.</p>
+                        </div>
+                        
+                        <div class="tip-card">
+                            <div class="tip-icon">
+                                <i class="fas fa-random"></i>
+                            </div>
+                            <h4>Mix It Up</h4>
+                            <p>Combine uppercase, lowercase, numbers, and special characters for maximum security.</p>
+                        </div>
+                        
+                        <div class="tip-card">
+                            <div class="tip-icon">
+                                <i class="fas fa-ban"></i>
+                            </div>
+                            <h4>Avoid Patterns</h4>
+                            <p>Don't use common words, keyboard patterns, or personal information in your passwords.</p>
+                        </div>
+                        
+                        <div class="tip-card">
+                            <div class="tip-icon">
+                                <i class="fas fa-key"></i>
+                            </div>
+                            <h4>Unique Per Account</h4>
+                            <p>Use a different password for each account. Consider using a password manager.</p>
+                        </div>
+                        
+                        <div class="tip-card">
+                            <div class="tip-icon">
+                                <i class="fas fa-shield-alt"></i>
+                            </div>
+                            <h4>Two-Factor Authentication</h4>
+                            <p>Enable 2FA whenever possible for an additional layer of security.</p>
+                        </div>
+                        
+                        <div class="tip-card">
+                            <div class="tip-icon">
+                                <i class="fas fa-sync"></i>
+                            </div>
+                            <h4>Regular Updates</h4>
+                            <p>Change passwords periodically, especially if you suspect they may be compromised.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    <script>
+        // Rotate funny tooltips on each hover
+        const passwordTooltips = [
+            "Because '123456' and 'password' aren't exactly Fort Knox. Try something that won't get cracked faster than a fortune cookie.",
+            "Sure, use 'qwerty'. Hackers love low-effort people.",
+            "A strong password is like deodorant — not everyone uses it, but everyone should.",
+            "Passwords are like underwear: change them often and don't share them with strangers.",
+            "If your password's in a data breach, congrats — you're famous now!",
+            "Longer passwords scare hackers. Make them cry a little.",
+            "Typing 'password123' is basically sending hackers a friendship request.",
+            "Be creative. Your dog's name isn't secret anymore, Karen.",
+            "If your password fits in one tweet, it's too short.",
+            "You can either remember one long password or explain to IT why you got hacked again."
+        ];
+        
+        const passphraseTooltips = [
+            "If you can remember 'BlueDragonPizzaDance42', you're basically a cybersecurity wizard. Longer = stronger. Ditch the gibberish, go poetic.",
+            "Passphrases: the lazy person's way to outsmart a hacker who hates reading.",
+            "Make it a sentence. Hackers hate stories — they want short, boring passwords.",
+            "If it sounds like a weird poem you'd whisper to your cat, it's perfect.",
+            "Long, silly, and memorable — like a grocery list written by a poet.",
+            "A passphrase is just a small novel you don't have to publish.",
+            "Use four random words and one weird number. Congratulations, you're safe(ish).",
+            "If your passphrase makes you smile, it probably ruins a hacker's day.",
+            "Passphrases: because 'P@ssw0rd!' is tragically mainstream.",
+            "More words, less regret. Your future self will thank you (or at least not cry).",
+            "Think 'movie quote + snack'. It's absurdly secure and oddly delicious."
+        ];
+        
+        let passwordTooltipIndex = 0;
+        let passphraseTooltipIndex = 0;
+        
+        document.getElementById('password-tab').addEventListener('mouseenter', function() {
+            const tooltip = document.getElementById('passwordTooltip');
+            tooltip.textContent = passwordTooltips[passwordTooltipIndex];
+            passwordTooltipIndex = (passwordTooltipIndex + 1) % passwordTooltips.length;
+        });
+        
+        document.getElementById('passphrase-tab').addEventListener('mouseenter', function() {
+            const tooltip = document.getElementById('passphraseTooltip');
+            tooltip.textContent = passphraseTooltips[passphraseTooltipIndex];
+            passphraseTooltipIndex = (passphraseTooltipIndex + 1) % passphraseTooltips.length;
+        });
+    </script>
+</body>
+</html>
